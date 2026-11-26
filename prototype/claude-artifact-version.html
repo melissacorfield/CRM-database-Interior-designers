@@ -1,0 +1,801 @@
+<title>Interior Designer Database</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Inter:wght@300;400&display=swap">
+<style>
+/* Layout: the Melissa Corfield Consulting design language applied to a working tool. Sticky hairline header, an intro with the signature 64px rule, then tone-stepped bands (canvas / surface) holding each panel. A dark version inverts the same palette. */
+:root{
+  --canvas:#FBF9F3; --surface:#F1EDE4; --surface-deep:#E7E1D5;
+  --ink:#111111; --ink-soft:#4A4640; --ink-muted:#6F685E;
+  --rule:#D8D1C4; --rule-strong:#B9B1A3; --accent:#5C5A43; --on-ink:#FBF9F3;
+  --serif:'Newsreader','Times New Roman',Times,serif;
+  --sans:'Helvetica Neue',Helvetica,'Inter',Arial,sans-serif;
+  --ease:cubic-bezier(0.25,0.1,0.25,1);
+  color-scheme:light;
+}
+/* Dark: the same plaster-and-ink relationship inverted. Warm charcoal ground, off-white ink, olive lifted so it still reads. */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --canvas:#161513; --surface:#1E1C19; --surface-deep:#2A2722;
+  --ink:#F3EFE6; --ink-soft:#D2CBBE; --ink-muted:#A69E90;
+  --rule:#37332C; --rule-strong:#555046; --accent:#B3AF86; --on-ink:#161513;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --canvas:#161513; --surface:#1E1C19; --surface-deep:#2A2722;
+  --ink:#F3EFE6; --ink-soft:#D2CBBE; --ink-muted:#A69E90;
+  --rule:#37332C; --rule-strong:#555046; --accent:#B3AF86; --on-ink:#161513;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--canvas)}
+body{color:var(--ink-soft);font-family:var(--sans);font-weight:400;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+b,strong,th{font-weight:400}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+a{color:var(--ink);text-decoration:none}
+a:hover{color:var(--accent)}
+.gut{padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.inner{max-width:1440px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}
+.eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-muted)}
+.cap{font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+.rule{width:64px;height:1px;background:var(--ink);border:0;margin:20px 0 0}
+.meta{color:var(--ink-muted);font-size:13px}
+.serif{font-family:var(--serif)}
+
+/* Header */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--canvas)}
+header.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--canvas);border-bottom:1px solid var(--rule)}
+header.site .inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 32px;min-height:72px;padding-block:12px}
+.wordmark{font-family:var(--serif);font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.wordmark span{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.35em;color:var(--ink-muted);margin-top:2px}
+nav.main{display:flex;gap:28px;flex-wrap:wrap}
+nav.main a{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);padding:6px 0;background:linear-gradient(var(--ink),var(--ink)) left bottom/0 1px no-repeat;transition:background-size .4s var(--ease),color .4s var(--ease)}
+nav.main a:hover,nav.main a[aria-current="page"]{color:var(--ink);background-size:100% 1px}
+nav.main .count{font-variant-numeric:tabular-nums;letter-spacing:0;margin-left:6px}
+@media (max-width:520px){nav.main{gap:16px}nav.main a{font-size:11px;letter-spacing:.12em}}
+
+/* Bands */
+.band{padding-block:48px}
+.band.alt{background:var(--surface)}
+.band.tight{padding-block:32px}
+.intro h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4vw,56px);line-height:1.1;letter-spacing:-.005em;color:var(--ink);margin:10px 0 0;text-wrap:balance}
+.intro p{max-width:62ch;margin:16px 0 0}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(24px,2.4vw,32px);line-height:1.15;color:var(--ink);margin:6px 0 0;text-wrap:balance}
+h3{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.25;color:var(--ink);margin:0}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}
+.panel-head p{margin:6px 0 0;max-width:62ch}
+
+/* Tier filter */
+.filter{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--rule-strong)}
+.filter button{background:transparent;border:0;border-right:1px solid var(--rule-strong);padding:9px 14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;color:var(--ink-soft);transition:background .4s var(--ease),color .4s var(--ease)}
+.filter button:last-child{border-right:0}
+.filter button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.filter button:not([aria-pressed="true"]):hover{background:var(--surface-deep)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);background:var(--ink);color:var(--on-ink);padding:10px 18px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:background .4s var(--ease),border-color .4s var(--ease),color .4s var(--ease);white-space:nowrap}
+.btn:hover{background:var(--accent);border-color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn.small{padding:6px 10px;font-size:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font-size:12px;letter-spacing:.18em;text-transform:uppercase;transition:color .4s var(--ease)}
+.link:hover{color:var(--accent)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.stat{padding:20px 20px 22px 0;min-width:0}
+.stat + .stat{padding-left:20px;border-left:1px solid var(--rule)}
+.stat .v{font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:1.1;color:var(--ink);margin-top:8px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:13px;color:var(--ink-muted);margin-top:4px}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat,.stat + .stat{padding:16px 12px 16px 0;border-left:0;border-bottom:1px solid var(--rule)}}
+
+/* Grids */
+.grid2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px}
+.grid-half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px}
+@media (max-width:960px){.grid2,.grid-half{grid-template-columns:minmax(0,1fr);gap:40px}}
+.stack{display:flex;flex-direction:column;gap:40px;min-width:0}
+section.block{min-width:0}
+section.block > .eyebrow{display:block;margin-bottom:14px}
+
+/* Bars */
+.bars{display:flex;flex-direction:column}
+.bar-row{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) 112px;gap:16px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.bar-row:first-child{border-top:1px solid var(--rule)}
+.track{height:6px;background:var(--surface-deep);position:relative}
+.band.alt .track{background:var(--canvas)}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.fill.w{background:var(--accent)}
+.bar-row .r{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:520px){.bar-row{grid-template-columns:minmax(0,1fr) 96px}.bar-row .track{grid-column:1/-1;grid-row:2}}
+.legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-muted)}
+.legend i{display:inline-block;width:14px;height:6px;margin-right:8px;vertical-align:2px}
+
+/* Tables */
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.tscroll table{min-width:760px}
+th{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-muted);text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule-strong);white-space:nowrap}
+td{padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top;font-size:14px}
+td.r,th.r{text-align:right}
+tr.go{cursor:pointer}
+tr.go:hover td{background:var(--surface)}
+.band.alt tr.go:hover td{background:var(--surface-deep)}
+td .name{font-family:var(--serif);font-size:18px;color:var(--ink);line-height:1.25}
+td .sub{font-size:13px;color:var(--ink-muted)}
+
+/* Tags and state */
+.tag{display:inline-block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--rule-strong);color:var(--ink-soft);white-space:nowrap;line-height:1.4}
+.tag.ink{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.tag.line{border-color:var(--ink);color:var(--ink)}
+.tag.ex{border-style:dashed}
+.due-over{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+/* Lists */
+.items{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.items li{padding:14px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:baseline}
+.items li .when{font-size:13px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.items li .what{min-width:0}
+.items li .what .who{font-family:var(--serif);font-size:17px;color:var(--ink)}
+@media (max-width:560px){.items li{grid-template-columns:minmax(0,1fr)}.items li .act{justify-self:start}}
+.plain{list-style:none;margin:0;padding:0}
+.plain li{padding:8px 0;border-bottom:1px solid var(--rule)}
+.plain li:first-child{border-top:1px solid var(--rule)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule)}
+.kv > div{padding:14px 16px 14px 0;border-bottom:1px solid var(--rule);min-width:0}
+.kv .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-muted)}
+.kv .v{color:var(--ink);margin-top:4px;overflow-wrap:anywhere}
+@media (max-width:700px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tp{counter-reset:tp;list-style:none;margin:0;padding:0}
+.tp li{counter-increment:tp;display:grid;grid-template-columns:40px minmax(0,1fr);padding:12px 0;border-bottom:1px solid var(--rule);font-family:var(--serif);font-size:18px;line-height:1.35;color:var(--ink)}
+.tp li:first-child{border-top:1px solid var(--rule)}
+.tp li::before{content:counter(tp, decimal-leading-zero);font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--ink-muted);padding-top:5px}
+
+/* Forms */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.form .full{grid-column:1/-1}
+@media (max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-muted);min-width:0}
+label.f input,label.f select,label.f textarea,.inline-sel{border:0;border-bottom:1px solid var(--rule-strong);background:transparent;padding:8px 0;font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink);border-radius:0;width:100%}
+label.f input:focus,label.f select:focus,label.f textarea:focus{outline:none;border-bottom-color:var(--ink)}
+label.f textarea{resize:vertical;min-height:64px}
+.inline-sel{width:auto;font-size:14px;padding:4px 0;max-width:180px}
+.form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+details.add{border-top:1px solid var(--rule);margin-top:16px}
+details.add summary{cursor:pointer;padding:12px 0;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);list-style:none}
+details.add summary::-webkit-details-marker{display:none}
+details.add[open] summary{color:var(--ink-muted)}
+details.add .form{padding-bottom:20px}
+.lost-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+
+/* Studio tabs */
+.tabs{display:flex;gap:28px;margin-top:28px;border-bottom:1px solid var(--rule)}
+.tabs a{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-muted);padding:0 0 10px;margin-bottom:-1px;border-bottom:1px solid transparent;transition:color .4s var(--ease)}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.fresh{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.fresh > div{padding:14px 16px 14px 0;min-width:0}
+.fresh > div + div{padding-left:16px;border-left:1px solid var(--rule)}
+@media (max-width:900px){.fresh{grid-template-columns:repeat(2,minmax(0,1fr))}.fresh > div,.fresh > div + div{padding:12px 12px 12px 0;border-left:0;border-bottom:1px solid var(--rule)}}
+.quote{font-family:var(--serif);font-size:20px;line-height:1.4;color:var(--ink);margin:0;max-width:62ch}
+.share-row{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) 40px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.share-row .r{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.new{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);border:1px solid var(--ink);padding:1px 6px;margin-left:8px;vertical-align:2px}
+.ftype{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--rule-strong);margin-bottom:20px;width:max-content;max-width:100%}
+
+/* Misc */
+.notice{border:1px solid var(--ink);padding:12px 16px;color:var(--ink);background:var(--canvas)}
+.empty{padding:28px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);color:var(--ink-muted)}
+.search{border:0;border-bottom:1px solid var(--rule-strong);background:transparent;padding:8px 0;min-width:0;width:min(320px,100%);font-size:15px}
+.search:focus{outline:none;border-bottom-color:var(--ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--on-ink);padding:12px 20px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;z-index:20;max-width:calc(100% - 32px)}
+.back{display:inline-block;margin-bottom:18px}
+.snapline{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+footer.site{border-top:1px solid var(--rule);padding-block:28px;color:var(--ink-muted);font-size:13px}
+@media (prefers-reduced-motion:no-preference){main > .band{animation:rise .6s var(--ease) both}main > .band:nth-child(2){animation-delay:.08s}main > .band:nth-child(3){animation-delay:.16s}@keyframes rise{from{transform:translateY(12px)}}}
+</style>
+
+<header class="site gut">
+  <div class="inner">
+    <a class="wordmark" href="#today">Interior Designer Database<span>London · test version</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="#today" data-nav="today">Today<span class="count" id="n-today"></span></a>
+      <a href="#overview" data-nav="overview">Overview</a>
+      <a href="#studios" data-nav="studios">Studios<span class="count" id="n-studios"></span></a>
+      <a href="#pipeline" data-nav="pipeline">Pipeline</a>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+<footer class="site gut"><div class="inner">Example data only: every studio, person and fabric in this test version is fictional. Values in pounds sterling, quantities in metres.</div></footer>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+/* ---------- reference data ---------- */
+const LATEST = 2026;
+const MAIN_LISTS = ["House & Garden Top 100","AD100","ELLE Decoration designers to know","ELLE Decoration Designer of the Year","Country Life Top 100","Country & Town House 50 Finest","Country & Town House Titans of Design","Spear's best interior designers","Andrew Martin Review","Homes & Gardens Designer of the Year"];
+const EMERGING = ["ELLE Decoration young talent","Homes & Gardens Next in Design"];
+const CROSS = ["LuxDeco Top 100"];
+const LIST_CALENDAR = [["House & Garden Top 100",5],["AD100",1],["ELLE Decoration designers to know",3],["ELLE Decoration Designer of the Year",6],["ELLE Decoration young talent",6],["Country Life Top 100",4],["Country & Town House 50 Finest",9],["Country & Town House Titans of Design",11],["Spear's best interior designers",10],["Andrew Martin Review",11],["Homes & Gardens Designer of the Year",12],["Homes & Gardens Next in Design",2],["LuxDeco Top 100",1]];
+const STAGES = [
+  {id:'enquiry',name:'Enquiry',p:.05},{id:'sample',name:'Sample sent',p:.10},{id:'specified',name:'Specified',p:.30},
+  {id:'quote',name:'Quote / pro forma',p:.50},{id:'reserve',name:'On reserve',p:.60},{id:'cfa',name:'Cutting for approval',p:.80},
+  {id:'ordered',name:'Order placed',p:1},{id:'delivered',name:'Delivered',p:1},{id:'lost',name:'Lost',p:0}];
+const STAGE = Object.fromEntries(STAGES.map((s,i) => [s.id,{...s,i}]));
+const OPEN = s => !['ordered','delivered','lost'].includes(s);
+const LOST_REASONS = ['Price','Lead time','Colour','Availability','Competitor'];
+const REL = ['Not contacted','Contacted','Met','Sampling','Specifying','Ordering'];
+const TYPES = ['Email','Call','Meeting','Event attended','Invitation','Lunch-and-learn','Enquiry','Note'];
+const PATTERNS = ["Arden Weave","Thornbury Linen","Esher Damask","Coombe Velvet","Halden Stripe","Marlow Check","Wren Toile","Kestrel Bouclé"];
+const TIER_LABEL = {1:'Tier 1',2:'Tier 2',3:'Tier 3',RS:'Rising Star',U:'Unlisted'};
+
+/* ---------- state ---------- */
+let db = null, readOnly = false, loaded = false, studios = [], profiles = {}, tierFilter = 'all', q = '';
+const drafts = {}; let lostPick = null; let overridePick = false;
+try { const t = localStorage.getItem('idb-tier'); if (t) tierFilter = t; } catch(e){}
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY = iso(new Date());
+const add = (s,n) => { const d = new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); };
+const addWork = (s,n) => { const d = new Date(s+'T12:00:00'); while(n>0){ d.setDate(d.getDate()+1); if(d.getDay()%6) n--; } return iso(d); };
+const daysBetween = (a,b) => Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/864e5);
+const fd = s => s ? new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '';
+const fdy = s => s ? new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+const gbp = (n,compact) => new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:compact?1:0,notation:compact?'compact':'standard'}).format(Number(n)||0);
+const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); };
+
+/* ---------- derived ---------- */
+function derive(s){
+  const lists = s.lists || [];
+  const current = lists.filter(l => Number(l.year) >= LATEST - 1);
+  const mains = new Set(current.filter(l => MAIN_LISTS.includes(l.list)).map(l => l.list));
+  const emerging = lists.some(l => EMERGING.includes(l.list));
+  let ruleTier = mains.size >= 3 ? 1 : mains.size === 2 ? 2 : mains.size === 1 ? 3 : (emerging ? 'RS' : 'U');
+  const tier = s.tierOverride && s.tierOverride.tier ? s.tierOverride.tier : ruleTier;
+  const tl = s.timeline || [], opps = s.opps || [], orders = s.orders || [], samples = s.samples || [];
+  let rel = 0;
+  if (tl.length) rel = 1;
+  if (tl.some(t => ['Meeting','Event attended','Lunch-and-learn'].includes(t.type))) rel = 2;
+  if (samples.some(x => x.type !== 'Pattern book')) rel = Math.max(rel,3);
+  if (opps.some(o => o.stage !== 'lost' && STAGE[o.stage] && STAGE[o.stage].i >= 2)) rel = Math.max(rel,4);
+  if (orders.length || opps.some(o => o.stage === 'ordered' || o.stage === 'delivered')) rel = 5;
+  const lastContact = tl.reduce((m,t) => t.date > m ? t.date : m, '');
+  const quiet = !!lastContact && daysBetween(lastContact, TODAY) > 90;
+  const live = opps.filter(o => OPEN(o.stage));
+  const yr = TODAY.slice(0,4), yAgo = add(TODAY,-365);
+  const o12 = orders.filter(o => o.date >= yAgo);
+  return {tier, ruleTier, mainCount:mains.size, emerging, rel, relName:REL[rel], lastContact, quiet,
+    liveValue: live.reduce((a,o) => a + (Number(o.value)||0), 0),
+    weighted: live.reduce((a,o) => a + (Number(o.value)||0) * STAGE[o.stage].p, 0),
+    ordersYear: orders.filter(o => o.date.startsWith(yr)).length, orders12:o12.length, spend12:o12.reduce((a,o)=>a+(Number(o.value)||0),0)};
+}
+const D = new Map();
+function inFilter(s){ const t = D.get(s.id).tier; return tierFilter === 'all' || String(t) === tierFilter; }
+const filtered = () => studios.filter(inFilter);
+
+function tasksFor(s){
+  const out = [];
+  const T = (date, text, kind, ref) => out.push({date, text, kind, ref, studio:s});
+  if (s.nextAction) T(s.nextDate || TODAY, s.nextAction, 'studio');
+  for (const o of s.opps || []) {
+    if (!OPEN(o.stage)) continue;
+    if (o.nextAction) T(o.nextDate || TODAY, o.nextAction + ' · ' + o.pattern, 'opp', o.id);
+    if (o.stage === 'reserve' && o.reserveExpiry) T(add(o.reserveExpiry,-7), 'Reserve on ' + o.pattern + ' expires ' + fd(o.reserveExpiry), 'reserve', o.id);
+    if (o.stage === 'cfa' && !o.nextAction) T(addWork(o.updatedOn || TODAY, 5), 'Chase sign-off on cutting for approval · ' + o.pattern, 'cfa', o.id);
+  }
+  for (const x of s.samples || []) {
+    if (x.type !== 'Memo sample' || x.returned) continue;
+    if (!x.followedUp) T(add(x.sentOn,10), 'Follow up memo sample · ' + x.pattern + ' ' + x.colourway, 'memo', x.id);
+    else if (x.returnBy && x.returnBy < TODAY) T(x.returnBy, 'Memo sample not returned · ' + x.pattern + ' ' + x.colourway, 'memo-return', x.id);
+  }
+  return out;
+}
+
+/* ---------- writes ---------- */
+const queues = {};
+function patch(id, data){
+  if (readOnly) { toast('View only'); return Promise.resolve(false); }
+  const run = async () => {
+    try { if (db) await db.doc('studios/'+id).update(data); else { const s = studios.find(x => x.id === id); Object.assign(s, data); D.set(id, derive(s)); render(); } return true; }
+    catch(e){
+      if (e && e.code === 'invalid_argument' && db) { readOnly = true; render(); toast('You can view but not change this database'); }
+      else toast('Not saved. Try again');
+      return false;
+    }
+  };
+  const p = (queues[id] || Promise.resolve()).then(run);
+  queues[id] = p.catch(() => {});
+  return p;
+}
+const cur = id => studios.find(s => s.id === id);
+
+/* ---------- views ---------- */
+function intro(eyebrow, title, text, right){
+  return `<section class="band gut intro"><div class="inner"><div class="panel-head" style="margin:0"><div>
+    <span class="eyebrow">${eyebrow}</span><h1>${title}</h1><hr class="rule">${text ? `<p>${text}</p>` : ''}</div>${right||''}</div></div></section>`;
+}
+function tierFilterHTML(){
+  const opts = [['all','All'],['1','Tier 1'],['2','Tier 2'],['3','Tier 3'],['RS','Rising Stars']];
+  return `<div class="filter" role="group" aria-label="Filter by tier">${opts.map(([v,l]) => `<button type="button" data-tier="${v}" aria-pressed="${tierFilter===v}">${l}</button>`).join('')}</div>`;
+}
+const tierTag = t => `<span class="tag ${t===1?'ink':t==='RS'?'line':''}">${TIER_LABEL[t]}</span>`;
+
+function viewToday(){
+  const all = studios.flatMap(tasksFor);
+  const over = all.filter(t => t.date < TODAY).sort((a,b) => a.date.localeCompare(b.date));
+  const today = all.filter(t => t.date === TODAY);
+  const soon = all.filter(t => t.date > TODAY && t.date <= add(TODAY,7)).sort((a,b) => a.date.localeCompare(b.date));
+  const li = t => `<li><span class="when ${t.date<TODAY?'due-over':''}">${esc(fd(t.date))}</span>
+    <div class="what"><a class="who" href="#s-${esc(t.studio.id)}">${esc(t.studio.name)}</a> <span class="meta">· ${esc(TIER_LABEL[D.get(t.studio.id).tier])}</span><div>${esc(t.text)}</div></div>
+    <span class="act">${taskAction(t)}</span></li>`;
+  const group = (label, list, alt) => `<section class="band ${alt?'alt':''} gut"><div class="inner"><div class="panel-head"><div><span class="eyebrow">${label}</span><h2>${list.length} ${list.length===1?'follow-up':'follow-ups'}</h2></div></div>
+    ${list.length ? `<ul class="items">${list.map(li).join('')}</ul>` : '<div class="empty">Nothing here.</div>'}</div></section>`;
+  const d = new Date(); const day = d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  return intro('Daily list', day, `${over.length} overdue and ${today.length} due today across ${studios.length} studios. Memo samples, reserves and cuttings for approval are added automatically.`) +
+    group('Overdue', over, true) + group('Due today', today, false) + group('Next seven days', soon, true);
+}
+function taskAction(t){
+  if (readOnly) return '';
+  if (t.kind === 'memo') return `<button class="btn small ghost" data-memo-fu="${esc(t.studio.id)}|${esc(t.ref)}">Mark followed up</button>`;
+  if (t.kind === 'memo-return') return `<button class="btn small ghost" data-memo-ret="${esc(t.studio.id)}|${esc(t.ref)}">Mark returned</button>`;
+  if (t.kind === 'studio') return `<button class="btn small ghost" data-studio-done="${esc(t.studio.id)}">Done</button>`;
+  return `<a class="link" href="#s-${esc(t.studio.id)}">Open</a>`;
+}
+
+function viewOverview(){
+  const S = filtered(); const dd = S.map(s => D.get(s.id));
+  const mo = TODAY.slice(0,7), yr = TODAY.slice(0,4), yAgo = add(TODAY,-365);
+  const orders = S.flatMap(s => s.orders || []);
+  const opened = S.filter(s => s.account && s.account.status === 'Approved').length;
+  const ordering = S.filter(s => (s.orders||[]).length).length;
+  const o12 = orders.filter(o => o.date >= yAgo);
+  const ordering12 = S.filter(s => (s.orders||[]).some(o => o.date >= yAgo)).length;
+  const freq = ordering12 ? (o12.length / ordering12) : 0;
+  const revM = orders.filter(o => o.date.startsWith(mo)).reduce((a,o)=>a+(+o.value||0),0);
+  const revY = orders.filter(o => o.date.startsWith(yr)).reduce((a,o)=>a+(+o.value||0),0);
+  const pending = S.filter(s => s.account && /Application/.test(s.account.status)).length;
+  const label = tierFilter === 'all' ? 'all ' + S.length + ' studios' : TIER_LABEL[tierFilter === 'RS' ? 'RS' : +tierFilter] + ' · ' + S.length + ' studios';
+
+  // needs attention
+  const need = [];
+  for (const s of S) {
+    for (const o of s.opps||[]) {
+      if (o.stage === 'reserve' && o.reserveExpiry && o.reserveExpiry <= add(TODAY,7)) need.push([o.reserveExpiry, s, `Reserve on ${o.pattern} ${o.colourway}, ${o.metres} m, expires ${fd(o.reserveExpiry)}`]);
+      if (OPEN(o.stage) && o.updatedOn && daysBetween(o.updatedOn, TODAY) >= 30) need.push([o.updatedOn, s, `${o.pattern} at ${STAGE[o.stage].name} with no movement for ${daysBetween(o.updatedOn,TODAY)} days`]);
+    }
+    for (const x of s.samples||[]) if (x.type === 'Memo sample' && !x.followedUp && !x.returned && add(x.sentOn,10) <= TODAY) need.push([add(x.sentOn,10), s, `Memo sample of ${x.pattern} ${x.colourway} sent ${fd(x.sentOn)}, not followed up`]);
+    const d = D.get(s.id);
+    if (d.tier === 1 && (!d.lastContact || daysBetween(d.lastContact, TODAY) > 60)) need.push([d.lastContact || '0000', s, d.lastContact ? `Tier 1 studio with no contact since ${fdy(d.lastContact)}` : 'Tier 1 studio never contacted']);
+  }
+  need.sort((a,b) => a[0].localeCompare(b[0]));
+
+  // coverage
+  const cov = REL.map((r,i) => dd.filter(d => d.rel === i).length);
+  const cmax = Math.max(1, ...cov);
+  // pipeline
+  const opps = S.flatMap(s => (s.opps||[]).map(o => ({...o, s})));
+  const byStage = STAGES.filter(x => x.id !== 'lost').map(st => { const l = opps.filter(o => o.stage === st.id); const v = l.reduce((a,o)=>a+(+o.value||0),0); return {st, n:l.length, v, w: OPEN(st.id) ? v*st.p : 0}; });
+  const pmax = Math.max(1, ...byStage.map(x => x.v));
+  const openOpps = opps.filter(o => OPEN(o.stage));
+  const total = openOpps.reduce((a,o)=>a+(+o.value||0),0), weighted = openOpps.reduce((a,o)=>a+(+o.value||0)*STAGE[o.stage].p,0);
+  const lastMonth = add(TODAY,-30);
+  const newThisMonth = openOpps.filter(o => o.updatedOn >= lastMonth).reduce((a,o)=>a+(+o.value||0),0);
+  // tiers
+  const tiers = [1,2,3,'RS','U'].map(t => ({t, n: studios.filter(s => D.get(s.id).tier === t).length, engaged: studios.filter(s => D.get(s.id).tier === t && D.get(s.id).rel >= 2).length}));
+  const newNames = studios.filter(s => s.addedOn && s.addedOn >= add(TODAY,-90));
+  const m = new Date().getMonth()+1;
+  const nextList = LIST_CALENDAR.map(([l,mon]) => ({l, mon, d: (mon - m + 12) % 12 || 12})).sort((a,b) => a.d - b.d).slice(0,3);
+  const monName = n => new Date(2026, n-1, 1).toLocaleDateString('en-GB',{month:'long'});
+  // signals
+  const sig = S.flatMap(s => ((profiles[s.id]||{}).changes||[]).map(x => ({...x, s}))).sort((a,b) => b.date.localeCompare(a.date)).slice(0,6);
+
+  return intro('Master dashboard', 'Leading London studios, at a glance', `Showing ${label}. Fees and orders in pounds at trade price. Targets are still to be agreed, so figures show actuals only.`, tierFilterHTML()) +
+  `<section class="band alt gut"><div class="inner">
+    <div class="panel-head"><div><span class="eyebrow">Sales scorecard</span><h2>Accounts and orders</h2></div></div>
+    <div class="stats">
+      <div class="stat"><div class="eyebrow">Accounts opened</div><div class="v">${opened}</div><div class="s">${pending} application${pending===1?'':'s'} in progress</div></div>
+      <div class="stat"><div class="eyebrow">Studios ordering</div><div class="v">${ordering}</div><div class="s">of ${S.length} studios</div></div>
+      <div class="stat"><div class="eyebrow">Order frequency</div><div class="v">${freq ? freq.toFixed(1) : '0'}</div><div class="s">orders per ordering account, 12 months</div></div>
+      <div class="stat"><div class="eyebrow">Revenue this month</div><div class="v">${gbp(revM)}</div><div class="s">${new Date().toLocaleDateString('en-GB',{month:'long'})}</div></div>
+      <div class="stat"><div class="eyebrow">Revenue year to date</div><div class="v">${gbp(revY)}</div><div class="s">including workroom orders credited to studios</div></div>
+    </div></div></section>
+  <section class="band gut"><div class="inner grid2">
+    <section class="block"><span class="eyebrow">Needs attention · ${need.length}</span>
+      ${need.length ? `<ul class="items">${need.slice(0,12).map(([d,s,t]) => `<li><span class="when">${d==='0000'?'Never':esc(fd(d))}</span><div class="what"><a class="who" href="#s-${esc(s.id)}">${esc(s.name)}</a><div>${esc(t)}</div></div><a class="link act" href="#s-${esc(s.id)}">Open</a></li>`).join('')}</ul>` : '<div class="empty">Nothing needs attention.</div>'}
+    </section>
+    <section class="block"><span class="eyebrow">Coverage</span><h3 style="margin-bottom:16px">Studios by relationship stage</h3>
+      <div class="bars">${REL.map((r,i) => `<div class="bar-row"><span>${r}</span><div class="track"><div class="fill" style="width:${cov[i]/cmax*100}%"></div></div><span class="r">${cov[i]}</span></div>`).join('')}</div>
+      <p class="meta" style="margin-top:12px">${dd.filter(d => d.quiet).length} gone quiet: no contact for 90 days.</p>
+    </section>
+  </div></section>
+  <section class="band alt gut"><div class="inner">
+    <div class="panel-head"><div><span class="eyebrow">Pipeline</span><h2>${gbp(total)} open, ${gbp(weighted)} weighted</h2><p>${openOpps.length} open opportunities across ${new Set(openOpps.map(o=>o.s.id)).size} studios. ${gbp(newThisMonth)} moved in the last 30 days. Weighted value multiplies each stage by its likelihood of closing.</p></div><a class="link" href="#pipeline">View all</a></div>
+    <div class="bars">${byStage.map(x => `<div class="bar-row"><span>${x.st.name} <span class="meta">· ${Math.round(x.st.p*100)}%</span></span>
+      <div class="track"><div class="fill" style="width:${x.v/pmax*100}%;opacity:${OPEN(x.st.id)?.25:1}"></div><div class="fill w" style="width:${x.w/pmax*100}%"></div></div>
+      <span class="r">${x.n ? gbp(x.v) : '—'}</span></div>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--ink);opacity:.25"></i>Open value</span><span><i style="background:var(--accent)"></i>Weighted value</span><span><i style="background:var(--ink)"></i>Ordered or delivered</span></div>
+  </div></section>
+  <section class="band gut"><div class="inner grid-half">
+    <section class="block"><span class="eyebrow">Tiers and lists</span><h3 style="margin-bottom:16px">Progress by tier</h3>
+      <div class="tscroll" style="overflow-x:auto"><table style="min-width:0"><thead><tr><th>Tier</th><th class="r">Studios</th><th class="r">Met or beyond</th></tr></thead>
+      <tbody>${tiers.filter(t => t.n).map(t => `<tr class="go" data-tier-go="${t.t}"><td>${TIER_LABEL[t.t]}</td><td class="r num">${t.n}</td><td class="r num">${t.engaged} · ${Math.round(t.engaged/t.n*100)}%</td></tr>`).join('')}</tbody></table></div>
+      <p class="meta" style="margin-top:12px">Tiers count main lists from the ${LATEST-1} and ${LATEST} editions. LuxDeco is for cross-checking only. ${studios.filter(s => s.tierOverride && s.tierOverride.tier).length} tier set by hand.</p>
+    </section>
+    <section class="block"><span class="eyebrow">List reviews</span><h3 style="margin-bottom:16px">Next lists due</h3>
+      <ul class="plain">${nextList.map(x => `<li><span style="color:var(--ink)">${esc(x.l)}</span> <span class="meta">· ${monName(x.mon)} (approx.)</span></li>`).join('')}</ul>
+      <p class="meta" style="margin-top:12px">${newNames.length} new name${newNames.length===1?'':'s'} added from list reviews in the last 90 days${newNames.length ? ': ' + newNames.map(s => esc(s.name)).join(', ') : ''}. Publication months to be confirmed.</p>
+    </section>
+  </div></section>
+  <section class="band alt gut"><div class="inner">
+    <div class="panel-head"><div><span class="eyebrow">Latest from the studios</span><h2>Reasons to get in touch</h2></div></div>
+    <ul class="items">${sig.map(x => `<li><span class="when">${esc(fd(x.date))}</span><div class="what"><a class="who" href="#p-${esc(x.s.id)}">${esc(x.s.name)}</a> <span class="meta">· ${esc(x.type)} · ${esc(x.source)}</span><div>${esc(x.text)}</div></div><span></span></li>`).join('')}</ul>
+  </div></section>`;
+}
+
+function viewStudios(){
+  const S = filtered().filter(s => !q || [s.name, s.area, s.style, ...(s.people||[]).map(p=>p.name)].join(' ').toLowerCase().includes(q.toLowerCase()));
+  const order = {1:0,2:1,3:2,RS:3,U:4};
+  S.sort((a,b) => order[D.get(a.id).tier] - order[D.get(b.id).tier] || a.name.localeCompare(b.name));
+  return intro('Studios', 'The target list', `${S.length} of ${studios.length} studios. Tier is set by how many main industry lists a studio is on. “New” marks studios whose profile has changed in the last 14 days.`, tierFilterHTML()) +
+  `<section class="band alt gut"><div class="inner">
+    <div style="margin-bottom:20px"><input class="search" id="q" type="search" placeholder="Search studio, person, area or style" value="${esc(q)}" aria-label="Search studios"></div>
+    <div class="tscroll"><table><thead><tr><th>Studio</th><th>Tier</th><th>Relationship</th><th>Account</th><th>Last contact</th><th class="r">Live value</th><th>Next step</th></tr></thead><tbody>
+    ${S.map(s => { const d = D.get(s.id); const nt = tasksFor(s).sort((a,b)=>a.date.localeCompare(b.date))[0];
+      const fresh = ((profiles[s.id]||{}).changes||[]).filter(x => daysBetween(x.date, TODAY) <= 14);
+      return `<tr class="go" data-go="${esc(s.id)}" tabindex="0"><td><div class="name">${esc(s.name)}${fresh.length ? '<span class="new">' + fresh.length + ' new</span>' : ''}</div><div class="sub">${esc(s.area)} · ${esc(s.projectType)}</div></td>
+      <td>${tierTag(d.tier)}${s.tierOverride&&s.tierOverride.tier?'<div class="sub">Set by hand</div>':''}</td>
+      <td>${esc(d.relName)}${d.quiet?'<div class="sub">Gone quiet</div>':''}</td>
+      <td>${esc(s.account?.status === 'None' ? '—' : s.account?.status)}</td>
+      <td class="num">${d.lastContact ? esc(fd(d.lastContact)) : '—'}</td>
+      <td class="r num">${d.liveValue ? gbp(d.liveValue) : '—'}</td>
+      <td>${nt ? `<span class="${nt.date<TODAY?'due-over':''}">${esc(fd(nt.date))}</span> <span class="sub">${esc(nt.text)}</span>` : '<span class="sub">None set</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="sub">No studios match.</td></tr>'}
+    </tbody></table></div></div></section>`;
+}
+
+function viewPipeline(){
+  const S = filtered();
+  const opps = S.flatMap(s => (s.opps||[]).map(o => ({...o, s})));
+  let html = intro('Pipeline', 'Every live opportunity', 'From first enquiry to delivery. Each open item carries a next action and a date.', tierFilterHTML());
+  STAGES.forEach((st, i) => {
+    const l = opps.filter(o => o.stage === st.id);
+    if (!l.length) return;
+    const v = l.reduce((a,o)=>a+(+o.value||0),0);
+    html += `<section class="band ${i%2?'':'alt'} gut tight"><div class="inner"><div class="panel-head"><div><span class="eyebrow">${st.name} · ${Math.round(st.p*100)}%</span><h3>${l.length} · ${gbp(v)}${OPEN(st.id) ? ' · ' + gbp(v*st.p) + ' weighted' : ''}</h3></div></div>
+    <div class="tscroll"><table><thead><tr><th>Studio</th><th>Fabric</th><th>Project</th><th class="r">Metres</th><th class="r">Value</th><th>${st.id==='lost'?'Reason':'Next action'}</th></tr></thead><tbody>
+    ${l.map(o => `<tr class="go" data-go="${esc(o.s.id)}" tabindex="0"><td><div class="name">${esc(o.s.name)}</div><div class="sub">${esc(TIER_LABEL[D.get(o.s.id).tier])}</div></td>
+      <td>${esc(o.pattern)}<div class="sub">${esc(o.colourway)}</div></td><td>${esc(o.project)}<div class="sub">${esc(o.workroom||'')}</div></td>
+      <td class="r num">${esc(o.metres)}</td><td class="r num">${gbp(o.value)}</td>
+      <td>${st.id==='lost' ? esc(o.lostReason) : `${esc(o.nextAction||'—')}<div class="sub ${o.nextDate&&o.nextDate<TODAY?'due-over':''}">${esc(fd(o.nextDate))}${o.reserveExpiry?' · reserve to '+esc(fd(o.reserveExpiry)):''}</div>`}</td></tr>`).join('')}
+    </tbody></table></div></div></section>`;
+  });
+  if (!opps.length) html += '<section class="band gut"><div class="inner"><div class="empty">No opportunities for this tier yet.</div></div></section>';
+  return html;
+}
+
+function dv(key, def){ return drafts[key] !== undefined ? drafts[key] : (def ?? ''); }
+function sel(id, opts, val, extra=''){ return `<select id="${id}" data-draft="${id}" ${extra}>${opts.map(o => { const [v,l] = Array.isArray(o) ? o : [o,o]; return `<option value="${esc(v)}" ${String(val)===String(v)?'selected':''}>${esc(l)}</option>`; }).join('')}</select>`; }
+function inp(id, val, type='text', extra=''){ return `<input id="${id}" data-draft="${id}" type="${type}" value="${esc(val)}" ${extra}>`; }
+
+function studioHead(s, d, tab){
+  return `<section class="band gut intro"><div class="inner">
+    <a class="link back" href="#studios">All studios</a>
+    <span class="eyebrow" style="display:block">${esc(TIER_LABEL[d.tier])} · ${esc(s.area)} · ${esc(s.projectType)}</span>
+    <h1>${esc(s.name)}</h1><hr class="rule">
+    <p>${esc(s.style)}.</p>
+    <div class="snapline">${tierTag(d.tier)}<span class="tag">${esc(d.relName)}</span>${d.quiet?'<span class="tag line">Gone quiet</span>':''}${s.example?'<span class="tag ex">Example</span>':''}</div>
+    <nav class="tabs" aria-label="Studio views"><a href="#s-${esc(s.id)}" aria-current="${tab==='sales'?'page':'false'}">Sales</a><a href="#p-${esc(s.id)}" aria-current="${tab==='profile'?'page':'false'}">Studio profile</a></nav>
+  </div></section>`;
+}
+function viewStudio(id){
+  const s = cur(id);
+  if (!s) return intro('Studio', 'Studio not found', 'It may have been removed.') ;
+  const d = D.get(id);
+  const people = s.people || [];
+  const principals = people.filter(p => p.role === 'Principal').map(p => p.name).join(', ');
+  const consentWarn = /Sole trader|Partnership/.test(s.businessType) && s.consent?.status !== 'Opted in';
+  const opps = s.opps || [], samples = s.samples || [], tl = s.timeline || [];
+  const yr = TODAY.slice(0,4);
+  const ro = readOnly ? 'disabled' : '';
+  const pOpts = people.map(p => [p.name, p.name + ' · ' + p.role]);
+  return studioHead(s, d, 'sales') + `
+  <section class="band alt gut"><div class="inner">
+    <div class="kv">
+      <div><div class="k">Principals</div><div class="v">${esc(principals||'—')}</div></div>
+      <div><div class="k">Last contact</div><div class="v">${d.lastContact ? esc(fdy(d.lastContact)) : 'Never'}</div></div>
+      <div><div class="k">Trade account</div><div class="v">${esc(s.account?.status === 'None' ? 'Not opened' : s.account?.status)}${s.account?.discount ? ' · ' + esc(s.account.discount) + '% discount, ' + esc(s.account.terms) : ''}</div></div>
+      <div><div class="k">Marketing consent</div><div class="v">${esc(s.consent?.status)}${s.consent?.date ? ' · ' + esc(fd(s.consent.date)) : ''}</div></div>
+      <div><div class="k">Business type</div><div class="v">${esc(s.businessType)}${consentWarn ? '<div class="meta">Email only once consent is recorded</div>' : ''}</div></div>
+      <div><div class="k">Lists</div><div class="v">${d.mainCount} current main list${d.mainCount===1?'':'s'}${d.emerging?' · emerging list':''}</div></div>
+      <div><div class="k">Rising Star</div><div class="v">${s.risingStar ? (d.tier === 'RS' ? 'Yes' : 'Yes, now in the tiers') : 'No'}</div></div>
+    </div>
+    <div class="stats" style="margin-top:32px">
+      <div class="stat"><div class="eyebrow">Account opened</div><div class="v">${s.account?.approvedOn ? esc(fd(s.account.approvedOn)) : '—'}</div><div class="s">${s.account?.approvedOn ? esc(s.account.approvedOn.slice(0,4)) : 'No account yet'}</div></div>
+      <div class="stat"><div class="eyebrow">Orders this year</div><div class="v">${d.ordersYear}</div><div class="s">${yr}</div></div>
+      <div class="stat"><div class="eyebrow">Order frequency</div><div class="v">${d.orders12}</div><div class="s">orders in 12 months</div></div>
+      <div class="stat"><div class="eyebrow">Spend, 12 months</div><div class="v">${gbp(d.spend12)}</div><div class="s">trade price</div></div>
+      <div class="stat"><div class="eyebrow">Live pipeline</div><div class="v">${gbp(d.liveValue)}</div><div class="s">${gbp(d.weighted)} weighted</div></div>
+    </div>
+  </div></section>
+  <section class="band gut"><div class="inner grid2">
+    <div class="stack">
+      <section class="block"><span class="eyebrow">Talking points</span><ol class="tp">${(s.talkingPoints||[]).map(t => `<li>${esc(t)}</li>`).join('')}</ol></section>
+      ${readOnly ? '' : `<section class="block"><span class="eyebrow">Log a touchpoint</span>
+        <form class="form" id="log-form">
+          <label class="f">Type${sel('lg-type', TYPES, dv('lg-type','Email'))}</label>
+          <label class="f">With${sel('lg-person', pOpts.length ? pOpts : [['','Studio']], dv('lg-person', people[0]?.name||''))}</label>
+          <label class="f full">Note${inp('lg-note', dv('lg-note'), 'text', 'placeholder="What happened, in a line"')}</label>
+          <label class="f">Next step${inp('lg-next', dv('lg-next', s.nextAction||''), 'text', 'placeholder="e.g. Send pattern book"')}</label>
+          <label class="f">Due${inp('lg-date', dv('lg-date', s.nextDate||add(TODAY,7)), 'date')}</label>
+          <div class="form-actions full"><button class="btn" type="submit">Log touchpoint</button></div>
+        </form></section>`}
+      <section class="block"><span class="eyebrow">Opportunities · ${opps.length}</span>
+        ${opps.length ? `<div class="tscroll"><table style="min-width:640px"><thead><tr><th>Fabric</th><th>Stage</th><th class="r">Metres</th><th class="r">Value</th><th>Next action</th></tr></thead><tbody>
+        ${opps.map(o => `<tr><td>${esc(o.pattern)}<div class="sub">${esc(o.colourway)} · ${esc(o.project)}</div></td>
+          <td>${readOnly ? esc(STAGE[o.stage]?.name) : `<select class="inline-sel" data-opp-stage="${esc(o.id)}" aria-label="Stage">${STAGES.map(x => `<option value="${x.id}" ${x.id===o.stage?'selected':''}>${x.name}</option>`).join('')}</select>`}
+            ${lostPick === o.id ? `<div class="lost-pick"><select class="inline-sel" id="lost-reason" aria-label="Reason lost"><option value="">Reason lost</option>${LOST_REASONS.map(r => `<option>${r}</option>`).join('')}</select><button class="btn small" type="button" data-lost-save="${esc(o.id)}">Save</button><button class="link" type="button" data-lost-cancel>Cancel</button></div>` : ''}
+            ${o.stage==='lost' ? `<div class="sub">${esc(o.lostReason)}</div>` : ''}${o.reserveExpiry && o.stage==='reserve' ? `<div class="sub">Reserved to ${esc(fd(o.reserveExpiry))}</div>` : ''}</td>
+          <td class="r num">${esc(o.metres)}</td><td class="r num">${gbp(o.value)}</td>
+          <td>${esc(o.nextAction||'—')}<div class="sub ${o.nextDate&&o.nextDate<TODAY?'due-over':''}">${esc(fd(o.nextDate))}</div></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">No opportunities yet.</div>'}
+        ${readOnly ? '' : `<details class="add" ${drafts['op-open']?'open':''} data-open-key="op-open"><summary>Add an opportunity</summary>
+          <form class="form" id="opp-form">
+            <label class="f">Pattern${sel('op-pattern', PATTERNS, dv('op-pattern', PATTERNS[0]))}</label>
+            <label class="f">Colourway${inp('op-col', dv('op-col'), 'text', 'required')}</label>
+            <label class="f">Project${inp('op-proj', dv('op-proj'), 'text', 'placeholder="Project name or code"')}</label>
+            <label class="f">Workroom${sel('op-wr', [['','Studio orders direct'], ...(s.workrooms||[])], dv('op-wr',''))}</label>
+            <label class="f">Stage${sel('op-stage', STAGES.filter(x=>x.id!=='lost').map(x=>[x.id,x.name]), dv('op-stage','enquiry'))}</label>
+            <label class="f">Metres${inp('op-m', dv('op-m'), 'number', 'min="1" step="0.5" inputmode="decimal"')}</label>
+            <label class="f">Value, £${inp('op-v', dv('op-v'), 'number', 'min="0" step="10" inputmode="numeric"')}</label>
+            <label class="f">Reserve expires${inp('op-res', dv('op-res'), 'date')}</label>
+            <label class="f">Next action${inp('op-next', dv('op-next'), 'text', 'required')}</label>
+            <label class="f">Due${inp('op-date', dv('op-date', add(TODAY,3)), 'date', 'required')}</label>
+            <div class="form-actions full"><button class="btn" type="submit">Add opportunity</button></div>
+          </form></details>`}
+      </section>
+      <section class="block"><span class="eyebrow">Samples · ${samples.length}</span>
+        ${samples.length ? `<div class="tscroll"><table style="min-width:600px"><thead><tr><th>Sample</th><th>Sent</th><th>Asked by</th><th>Status</th></tr></thead><tbody>
+        ${samples.slice().sort((a,b)=>b.sentOn.localeCompare(a.sentOn)).map(x => { const memo = x.type==='Memo sample'; const fu = add(x.sentOn,10);
+          let status = memo ? (x.returned ? 'Returned' : x.followedUp ? (x.returnBy && x.returnBy < TODAY ? 'Return overdue since ' + fd(x.returnBy) : 'Followed up · return by ' + fd(x.returnBy)) : (fu <= TODAY ? 'Follow-up due since ' + fd(fu) : 'Follow up on ' + fd(fu))) : 'Sent';
+          const btn = readOnly || !memo || x.returned ? '' : (!x.followedUp ? `<button class="btn small ghost" data-memo-fu="${esc(s.id)}|${esc(x.id)}">Mark followed up</button>` : `<button class="btn small ghost" data-memo-ret="${esc(s.id)}|${esc(x.id)}">Mark returned</button>`);
+          return `<tr><td>${esc(x.type)}<div class="sub">${esc(x.pattern)}${x.colourway?' · '+esc(x.colourway):''}</div></td><td class="num">${esc(fd(x.sentOn))}</td><td>${esc(x.requestedBy)}</td>
+          <td><span class="${/overdue|due since/.test(status)?'due-over':''}">${esc(status)}</span>${btn?'<div style="margin-top:6px">'+btn+'</div>':''}</td></tr>`; }).join('')}
+        </tbody></table></div>` : '<div class="empty">No samples sent yet.</div>'}
+        ${readOnly ? '' : `<details class="add" ${drafts['sm-open']?'open':''} data-open-key="sm-open"><summary>Send a sample</summary>
+          <form class="form" id="sample-form">
+            <label class="f">Type${sel('sm-type', ['Cutting','Memo sample','Pattern book'], dv('sm-type','Cutting'))}</label>
+            <label class="f">Pattern or book${sel('sm-pattern', [...PATTERNS, 'Arden collection','Riverside linens','Heritage velvets','Toile and stripe'], dv('sm-pattern', PATTERNS[0]))}</label>
+            <label class="f">Colourway${inp('sm-col', dv('sm-col'))}</label>
+            <label class="f">Asked by${sel('sm-by', pOpts.length ? pOpts : [['','Studio']], dv('sm-by', (people.find(p=>p.role==='Junior designer')||people[0]||{}).name||''))}</label>
+            <label class="f">Sent${inp('sm-date', dv('sm-date', TODAY), 'date')}</label>
+            <label class="f">Return by (memo)${inp('sm-ret', dv('sm-ret', add(TODAY,28)), 'date')}</label>
+            <div class="form-actions full"><button class="btn" type="submit">Record sample</button><span class="meta">Memo samples get a follow-up 10 days after sending.</span></div>
+          </form></details>`}
+      </section>
+      <section class="block"><span class="eyebrow">Timeline · ${tl.length}</span>
+        ${tl.length ? `<ul class="items">${tl.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t => `<li><span class="when">${esc(fdy(t.date))}</span><div class="what"><span style="color:var(--ink)">${esc(t.type)}</span> <span class="meta">· ${esc(t.person)}</span><div>${esc(t.note)}</div></div><span></span></li>`).join('')}</ul>` : '<div class="empty">No touchpoints yet.</div>'}
+      </section>
+    </div>
+    <div class="stack">
+      <section class="block"><span class="eyebrow">Latest profile changes</span>
+        <ul class="plain">${((profiles[s.id]||{}).changes||[]).slice(0,3).map(x => `<li><span class="meta">${esc(fd(x.date))} · ${esc(x.type)}</span><div style="color:var(--ink)">${esc(x.text)}</div></li>`).join('') || '<li class="meta">No recent changes.</li>'}</ul>
+        <a class="link" style="display:inline-block;margin-top:12px" href="#p-${esc(s.id)}">Open studio profile</a></section>
+      <section class="block"><span class="eyebrow">Lists and tier</span>
+        <ul class="plain">${(s.lists||[]).slice().sort((a,b)=>b.year-a.year).map(l => { const kind = MAIN_LISTS.includes(l.list) ? 'Main list' : EMERGING.includes(l.list) ? 'Emerging' : 'Cross-check'; const counts = Number(l.year) >= LATEST-1;
+          return `<li><span style="color:var(--ink)">${esc(l.list)}</span> <span class="meta">· ${esc(l.year)} · ${kind}${counts?'':' · older edition, not counted'}</span></li>`; }).join('') || '<li class="meta">Not on a list.</li>'}</ul>
+        <p class="meta" style="margin:12px 0 0">By the rules: ${esc(TIER_LABEL[d.ruleTier])}.${s.tierOverride && s.tierOverride.tier ? ` Set by hand to ${esc(TIER_LABEL[s.tierOverride.tier])} on ${esc(fdy(s.tierOverride.date))}: ${esc(s.tierOverride.reason)}` : ''}</p>
+        ${readOnly ? '' : (overridePick ? `<form class="form" id="ovr-form" style="margin-top:16px">
+            <label class="f">Tier${sel('ov-tier', [['1','Tier 1'],['2','Tier 2'],['3','Tier 3']], dv('ov-tier', s.tierOverride?.tier || 1))}</label>
+            <label class="f full">Reason${inp('ov-reason', dv('ov-reason', s.tierOverride?.reason || ''), 'text', 'required placeholder="e.g. Major hotel project"')}</label>
+            <div class="form-actions full"><button class="btn" type="submit">Save tier</button><button class="link" type="button" data-ovr-cancel>Cancel</button></div></form>`
+          : `<div class="form-actions" style="margin-top:14px"><button class="link" type="button" data-ovr-open>Set tier by hand</button>${s.tierOverride && s.tierOverride.tier ? '<button class="link" type="button" data-ovr-clear>Return to rule-based tier</button>' : ''}</div>`)}
+      </section>
+      <section class="block"><span class="eyebrow">People</span>
+        <ul class="plain">${people.map(p => `<li><span class="serif" style="font-size:17px;color:var(--ink)">${esc(p.name)}</span> <span class="meta">· ${esc(p.role)}</span><div class="meta" style="user-select:all">${esc(p.email||'')}</div></li>`).join('')}</ul></section>
+      <section class="block"><span class="eyebrow">Projects</span>
+        <ul class="plain">${(s.projects||[]).map(p => `<li><span style="color:var(--ink)">${esc(p.name)}</span> <span class="meta">· ${esc(p.type)} · ${esc(p.status)}${p.fireCert?' · fire certificates needed':''}</span></li>`).join('') || '<li class="meta">None recorded.</li>'}</ul></section>
+      <section class="block"><span class="eyebrow">Workrooms</span>
+        <ul class="plain">${(s.workrooms||[]).map(w => `<li>${esc(w)}</li>`).join('') || '<li class="meta">None recorded.</li>'}</ul></section>
+      <section class="block"><span class="eyebrow">Library</span>
+        <ul class="plain">${(s.library||[]).map(b => `<li>${esc(b.book)} <span class="meta">· ${b.current?'Current':'Out of date'}</span></li>`).join('') || '<li class="meta">No pattern books placed.</li>'}</ul></section>
+    </div>
+  </div></section>`;
+}
+
+const ago = s => { if (!s) return 'never'; const n = daysBetween(s, TODAY); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+const isNew = s => s && daysBetween(s, TODAY) <= 14;
+const nf = n => new Intl.NumberFormat('en-GB').format(n);
+
+function viewProfile(id){
+  const s = cur(id); if (!s) return intro('Studio', 'Studio not found', '');
+  const d = D.get(id), p = profiles[id];
+  if (!p) return studioHead(s, d, 'profile') + `<section class="band alt gut"><div class="inner"><div class="empty">No profile information yet. It appears here once the first update has run.</div></div></section>`;
+  const c = p.company, ig = p.instagram || {}, src = p.sources || {};
+  const fresh = [['Companies House', src.companiesHouse, 'Daily'], ['Instagram', src.instagram, 'Daily'], ['Website', src.website, 'Weekly'], ['Press', src.press, 'Daily'], ['LinkedIn', src.linkedin, 'By hand']];
+  const team = (p.team||[]).filter(t => t.status === 'current'), left = (p.team||[]).filter(t => t.status === 'left');
+  const brandCount = {}; (p.suppliers||[]).forEach(x => brandCount[x.brand] = (brandCount[x.brand]||0) + 1);
+  const brands = Object.entries(brandCount).sort((a,b) => b[1]-a[1]); const bmax = Math.max(1, ...brands.map(b => b[1]));
+  const growth = ig.followers && ig.followers90dAgo ? ig.followers - ig.followers90dAgo : 0;
+  return studioHead(s, d, 'profile') + `
+  <section class="band alt gut"><div class="inner">
+    <div class="panel-head"><div><span class="eyebrow">Sources</span><h2>Where this profile comes from</h2><p>In the full version this updates automatically from public sources on the schedule shown, and team moves from LinkedIn are added by hand. In this test version it is example data.</p></div>
+      ${readOnly ? '' : `<div>${p.refreshRequested === TODAY ? '<span class="meta">Update requested today</span>' : '<button class="btn ghost" type="button" data-refresh="'+esc(id)+'">Request an update</button>'}</div>`}</div>
+    <div class="fresh">${fresh.map(([n, x, sched]) => `<div><div class="eyebrow">${n}</div><div style="color:var(--ink);margin-top:6px">${x && x.checked ? 'Checked ' + ago(x.checked) : '—'}</div><div class="meta">${x && x.status && x.status !== 'ok' ? esc(x.status) : sched}</div></div>`).join('')}</div>
+  </div></section>
+  <section class="band gut"><div class="inner grid2">
+    <div class="stack">
+      <section class="block"><span class="eyebrow">What has changed</span>
+        <ul class="items">${(p.changes||[]).map(x => `<li><span class="when">${esc(fd(x.date))}</span><div class="what"><span style="color:var(--ink)">${esc(x.type)}</span>${isNew(x.date)?'<span class="new">New</span>':''}${x.source !== x.type ? ' <span class="meta">· ' + esc(x.source) + '</span>' : ''}<div>${esc(x.text)}</div></div><span></span></li>`).join('') || '<li class="meta">Nothing yet.</li>'}</ul></section>
+      <section class="block"><span class="eyebrow">Instagram · ${esc(ig.handle||'')}</span>
+        <div class="kv" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div><div class="k">Followers</div><div class="v num">${nf(ig.followers||0)}</div></div>
+          <div><div class="k">Change, 90 days</div><div class="v num">${growth>=0?'+':''}${nf(growth)}</div></div>
+          <div><div class="k">Posts, 30 days</div><div class="v num">${ig.postsLast30||0}</div></div></div>
+        <p class="eyebrow" style="margin:24px 0 10px">Summary</p><p class="quote">${esc(ig.summary||'')}</p>
+        <p class="meta" style="margin-top:10px">Written automatically from the latest posts and captions.</p>
+        <p class="eyebrow" style="margin:24px 0 10px">Latest posts</p>
+        <ul class="plain">${(ig.latest||[]).map(x => `<li><span class="meta">${esc(fd(x.date))} · ${nf(x.likes)} likes${x.tags&&x.tags.length?' · tags '+esc(x.tags.join(', ')):''}</span><div style="color:var(--ink)">${esc(x.caption)}</div></li>`).join('')}</ul>
+      </section>
+      <section class="block"><span class="eyebrow">Press</span>
+        <ul class="items">${(p.press||[]).map(x => `<li><span class="when">${esc(fd(x.date))}</span><div class="what"><span class="who">${esc(x.headline)}</span><div class="meta">${esc(x.publication)}${x.project && x.project !== '—' ? ' · ' + esc(x.project) : ''} · credits ${esc((x.credits||[]).join(', '))}</div>${x.ourFabric ? '<div style="color:var(--ink);margin-top:4px">Our fabric appears: record as a halo credit</div>' : ''}</div><span></span></li>`).join('') || '<li class="meta">No articles found.</li>'}</ul></section>
+    </div>
+    <div class="stack">
+      <section class="block"><span class="eyebrow">Website</span>
+        <ul class="plain"><li><span style="color:var(--ink);user-select:all">${esc((p.website||{}).url||'')}</span></li><li>${esc((p.website||{}).projectsListed||0)} projects listed <span class="meta">· last changed ${esc(ago((p.website||{}).lastChanged))}</span></li><li><span style="color:var(--ink);user-select:all">instagram.com/${esc((ig.handle||'').replace('@',''))}</span></li></ul></section>
+      <section class="block"><span class="eyebrow">Financials · Companies House</span>
+        ${c ? `<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div><div class="k">Turnover</div><div class="v num">${c.turnover ? gbp(c.turnover) : 'Not published'}</div>${c.turnover && c.turnoverPrev ? `<div class="meta">${c.turnover>=c.turnoverPrev?'Up':'Down'} from ${gbp(c.turnoverPrev)}</div>` : `<div class="meta">${esc(c.accountsType)} accounts</div>`}</div>
+          <div><div class="k">Net assets</div><div class="v num">${gbp(c.netAssets)}</div></div>
+          <div><div class="k">Employees</div><div class="v num">${esc(c.employees)}</div></div>
+          <div><div class="k">Company</div><div class="v">${esc(c.type)}<div class="meta">${esc(c.number)} · since ${esc(c.incorporated.slice(0,4))}</div></div></div>
+          <div><div class="k">Last accounts</div><div class="v">${esc(fdy(c.lastAccounts))}</div><div class="meta">Year end ${esc(c.yearEnd)}</div></div>
+          <div><div class="k">Next accounts due</div><div class="v">${esc(fdy(c.nextDue))}</div></div></div>
+          <p class="meta" style="margin-top:10px">Directors: ${(c.directors||[]).map(x => esc(x.name)).join(', ') || '—'}</p>`
+        : '<div class="empty">Not on Companies House. Sole traders and most partnerships do not file accounts.</div>'}</section>
+      <section class="block"><span class="eyebrow">Team</span>
+        <ul class="plain">${team.map(t => `<li><span class="serif" style="font-size:17px;color:var(--ink)">${esc(t.name)}</span> <span class="meta">· ${esc(t.role)} · since ${esc(fdy(t.since))}</span>${t.from ? `<div style="color:var(--ink)">Joined from ${esc(t.from)}${isNew(t.since)?'<span class="new">New</span>':''}</div>` : ''}</li>`).join('')}
+        ${left.map(t => `<li><span class="serif" style="font-size:17px;color:var(--ink-muted)">${esc(t.name)}</span> <span class="meta">· ${esc(t.role)} · left ${esc(fdy(t.leftOn))}</span><div style="color:var(--ink)">Moved to ${esc(t.leftTo)}</div></li>`).join('')}</ul></section>
+      <section class="block"><span class="eyebrow">Suppliers seen</span>
+        <p class="meta" style="margin:0 0 12px">Fabric houses credited or tagged on their projects. Public sources only.</p>
+        ${brands.map(([b,n]) => `<div class="share-row"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${n/bmax*100}%"></div></div><span class="r">${n}</span></div>`).join('')}
+        <div class="tscroll" style="margin-top:16px"><table style="min-width:420px"><thead><tr><th>Product</th><th>Seen in</th><th>Source</th></tr></thead><tbody>
+        ${(p.suppliers||[]).slice(0,8).map(x => `<tr><td>${esc(x.product)}<div class="sub">${esc(x.brand)}</div></td><td>${esc(x.project)}<div class="sub">${esc(fd(x.date))}</div></td><td class="sub">${esc(x.source)}</td></tr>`).join('')}
+        </tbody></table></div></section>
+    </div>
+  </div></section>`;
+}
+
+/* ---------- render ---------- */
+function route(){ const h = (location.hash || '#today').slice(1); return h || 'today'; }
+function render(){
+  const app = $('#app'); const r = route();
+  document.querySelectorAll('[data-nav]').forEach(a => a.setAttribute('aria-current', (r === a.dataset.nav || (/^[sp]-/.test(r) && a.dataset.nav === 'studios')) ? 'page' : 'false'));
+  if (!loaded) { app.innerHTML = intro('Loading', 'Opening the database', 'Fetching the studios.'); return; }
+  $('#n-studios').textContent = studios.length;
+  $('#n-today').textContent = studios.flatMap(tasksFor).filter(t => t.date <= TODAY).length || '';
+  if (!studios.length) { app.innerHTML = intro('Empty', 'No studios yet', 'The studio list will appear here once it is imported.'); return; }
+  const focus = document.activeElement && document.activeElement.id; const caret = document.activeElement && document.activeElement.selectionStart;
+  let html = '';
+  if (readOnly) html += `<section class="band gut tight"><div class="inner"><div class="notice">You are viewing this database. Ask the owner for Contributor access to log touchpoints.</div></div></section>`;
+  if (r === 'overview') html += viewOverview();
+  else if (r === 'studios') html += viewStudios();
+  else if (r === 'pipeline') html += viewPipeline();
+  else if (r.startsWith('s-')) html += viewStudio(r.slice(2));
+  else if (r.startsWith('p-')) html += viewProfile(r.slice(2));
+
+  else html += viewToday();
+  app.innerHTML = html;
+  if (focus) { const el = document.getElementById(focus); if (el) { el.focus(); try { if (caret != null && el.setSelectionRange) el.setSelectionRange(caret, caret); } catch(e){} } }
+}
+let lastRoute = route();
+window.addEventListener('hashchange', () => {
+  const r = route(); if (r !== lastRoute) { for (const k in drafts) delete drafts[k]; lostPick = null; overridePick = false; lastRoute = r; window.scrollTo(0,0); }
+  render();
+});
+
+/* ---------- events ---------- */
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.draft; if (k) drafts[k] = e.target.value;
+  if (e.target.id === 'q') { q = e.target.value; render(); }
+});
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.openKey; if (k) drafts[k] = e.target.open; }, true);
+document.addEventListener('change', async e => {
+  const k = e.target.dataset && e.target.dataset.draft; if (k) drafts[k] = e.target.value;
+  const oid = e.target.dataset && e.target.dataset.oppStage;
+  if (oid) {
+    const sid = route().slice(2); const s = cur(sid); const o = (s.opps||[]).find(x => x.id === oid); const to = e.target.value;
+    if (to === 'lost') { lostPick = oid; render(); return; }
+    await moveOpp(s, o, to);
+  }
+});
+async function moveOpp(s, o, to, reason){
+  const opps = s.opps.map(x => x.id === o.id ? {...x, stage:to, updatedOn:TODAY, lostReason: reason || '', nextAction: OPEN(to) ? x.nextAction : '', nextDate: OPEN(to) ? x.nextDate : ''} : x);
+  const timeline = [{id:rid('t'), date:TODAY, type: to==='ordered' ? 'Order' : to==='lost' ? 'Note' : 'Specification', person: o.workroom || (s.people[0]||{}).name || '', note: `${o.pattern} ${o.colourway} moved to ${STAGE[to].name}${reason ? ' (' + reason + ')' : ''}`}, ...(s.timeline||[])];
+  const data = {opps, timeline};
+  if (to === 'ordered' && !(s.orders||[]).some(r => r.oppId === o.id)) data.orders = [{id:rid('r'), oppId:o.id, date:TODAY, ref:'', metres:o.metres, value:o.value, placedBy:o.workroom || 'Studio', project:o.project, attributed: !!o.workroom}, ...(s.orders||[])];
+  lostPick = null;
+  if (await patch(s.id, data)) toast(o.pattern + ' moved to ' + STAGE[to].name);
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,tr.go,[data-tier-go]'); if (!t) return;
+  if (t.dataset.tier) { tierFilter = t.dataset.tier; try { localStorage.setItem('idb-tier', tierFilter); } catch(_){} render(); return; }
+  if (t.dataset.tierGo) { tierFilter = String(t.dataset.tierGo); location.hash = '#studios'; render(); return; }
+  if (t.dataset.go) { location.hash = '#s-' + t.dataset.go; return; }
+  if (t.dataset.refresh) {
+    if (readOnly || !db) return;
+    try { await db.doc('profiles/' + t.dataset.refresh).update({refreshRequested: TODAY}); if (!db.__demo) {} toast('Update requested'); }
+    catch(e){ toast('Not saved. Try again'); }
+    return; }
+  if (t.dataset.memoFu || t.dataset.memoRet) {
+    const [sid, xid] = (t.dataset.memoFu || t.dataset.memoRet).split('|'); const s = cur(sid); const ret = !!t.dataset.memoRet;
+    const x = s.samples.find(y => y.id === xid);
+    const samples = s.samples.map(y => y.id === xid ? (ret ? {...y, returned:true} : {...y, followedUp:true}) : y);
+    const timeline = [{id:rid('t'), date:TODAY, type: ret ? 'Note' : 'Call', person:x.requestedBy, note: ret ? `Memo sample of ${x.pattern} returned` : `Followed up memo sample of ${x.pattern} ${x.colourway}`}, ...(s.timeline||[])];
+    if (await patch(sid, {samples, timeline})) toast(ret ? 'Marked returned' : 'Marked followed up');
+    return;
+  }
+  if (t.dataset.studioDone) { const s = cur(t.dataset.studioDone);
+    if (await patch(s.id, {nextAction:'', nextDate:'', timeline:[{id:rid('t'), date:TODAY, type:'Note', person:(s.people[0]||{}).name||'', note:'Done: ' + s.nextAction}, ...(s.timeline||[])]})) { toast('Done. Set the next step'); location.hash = '#s-' + s.id; }
+    return; }
+  if (t.dataset.lostSave !== undefined && t.dataset.lostSave) {
+    const reason = $('#lost-reason').value; if (!reason) { toast('Choose a reason first'); return; }
+    const s = cur(route().slice(2)); await moveOpp(s, s.opps.find(o => o.id === t.dataset.lostSave), 'lost', reason); return; }
+  if (t.hasAttribute('data-lost-cancel')) { lostPick = null; render(); return; }
+  if (t.hasAttribute('data-ovr-open')) { overridePick = true; render(); return; }
+  if (t.hasAttribute('data-ovr-cancel')) { overridePick = false; render(); return; }
+  if (t.hasAttribute('data-ovr-clear')) { const s = cur(route().slice(2)); if (await patch(s.id, {tierOverride:null})) toast('Tier set by the rules'); return; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.go')) location.hash = '#s-' + e.target.dataset.go; });
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target; const s = cur(route().slice(2)); if (!s) return;
+  const v = id => (document.getElementById(id) || {}).value || '';
+  if (f.id === 'log-form') {
+    const note = v('lg-note').trim(); if (!note) { toast('Add a note first'); $('#lg-note').focus(); return; }
+    const ok = await patch(s.id, {timeline:[{id:rid('t'), date:TODAY, type:v('lg-type'), person:v('lg-person'), note}, ...(s.timeline||[])], nextAction:v('lg-next').trim(), nextDate: v('lg-next').trim() ? v('lg-date') : ''});
+    if (ok) { ['lg-note','lg-next','lg-date','lg-type','lg-person'].forEach(k => delete drafts[k]); toast('Logged'); render(); }
+  }
+  if (f.id === 'opp-form') {
+    const col = v('op-col').trim(), next = v('op-next').trim();
+    if (!col || !next) { toast('Add a colourway and a next action'); return; }
+    const o = {id:rid('o'), pattern:v('op-pattern'), colourway:col, project:v('op-proj').trim(), workroom:v('op-wr'), stage:v('op-stage'), metres:Number(v('op-m'))||0, value:Number(v('op-v'))||0, nextAction:next, nextDate:v('op-date'), reserveExpiry:v('op-res'), lostReason:'', updatedOn:TODAY};
+    const ok = await patch(s.id, {opps:[...(s.opps||[]), o], timeline:[{id:rid('t'), date:TODAY, type:'Enquiry', person:(s.people[0]||{}).name||'', note:`New opportunity: ${o.pattern} ${o.colourway}${o.project?' for '+o.project:''}`}, ...(s.timeline||[])]});
+    if (ok) { Object.keys(drafts).filter(k => k.startsWith('op-')).forEach(k => delete drafts[k]); toast('Opportunity added'); render(); }
+  }
+  if (f.id === 'sample-form') {
+    const type = v('sm-type');
+    const x = {id:rid('s'), type, pattern:v('sm-pattern'), colourway:v('sm-col').trim(), sentOn:v('sm-date')||TODAY, requestedBy:v('sm-by'), returnBy: type==='Memo sample' ? v('sm-ret') : '', followedUp: type!=='Memo sample', returned:false};
+    const ok = await patch(s.id, {samples:[...(s.samples||[]), x], timeline:[{id:rid('t'), date:x.sentOn, type:'Note', person:x.requestedBy, note:`${type} sent: ${x.pattern}${x.colourway?' '+x.colourway:''}`}, ...(s.timeline||[])]});
+    if (ok) { Object.keys(drafts).filter(k => k.startsWith('sm-')).forEach(k => delete drafts[k]); toast('Sample recorded'); render(); }
+  }
+  if (f.id === 'ovr-form') {
+    const reason = v('ov-reason').trim(); if (!reason) { toast('Give a reason'); return; }
+    if (await patch(s.id, {tierOverride:{tier:Number(v('ov-tier')), reason, date:TODAY}})) { overridePick = false; delete drafts['ov-tier']; delete drafts['ov-reason']; toast('Tier saved'); render(); }
+  }
+});
+
+render();
+
+/* ---------- connect ---------- */
+(async () => {
+  const c = window.claude;
+  db = c && c.use ? await c.use('db') : null;
+  if (!db) { loaded = true; $('#app').innerHTML = intro('Sign in needed', 'The database is not available here', 'Open this page signed in to claude.ai to see the studios.'); return; }
+  const user = await c.use('user');
+  const w = user ? await user.can('data.write') : null;
+  if (w === false) readOnly = true;
+  const timer = setTimeout(() => { if (!loaded) { loaded = true; $('#app').innerHTML = intro('Still connecting', 'The database is taking a while', 'The studios will appear as soon as the connection returns.'); } }, 10000);
+  db.collection('profiles').onSnapshot(snap => { profiles = {}; snap.docs.forEach(d => profiles[d.id] = d.data()); if (loaded) render(); }, () => {});
+  db.collection('studios').onSnapshot(snap => {
+    studios = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    D.clear(); studios.forEach(s => D.set(s.id, derive(s)));
+    if (!snap.metadata.fromCache || studios.length) { loaded = true; clearTimeout(timer); }
+    render();
+  }, err => { clearTimeout(timer); loaded = true; $('#app').innerHTML = intro('Unavailable', 'The database could not be loaded', err.code === 'revoked' ? 'Access to this page has changed.' : 'Reopen the page to try again.'); });
+})();
+})();
+</script>
