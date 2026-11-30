@@ -31,7 +31,9 @@
     } }),
   };
   setInterval(() => { Object.keys(subs).forEach(t => subs[t].length && pull(t).catch(() => {})); }, 30000);
-  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? {can: async () => true} : null };
+  /* VIEW_ONLY: the shared demo cannot change records. Set to false (and restore update access in Supabase) to edit again. */
+  const VIEW_ONLY = true;
+  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? {can: async () => !VIEW_ONLY} : null };
 })();
 </script>
 </head>
@@ -245,7 +247,7 @@ footer.site{border-top:1px solid var(--rule);padding-block:28px;color:var(--ink-
   </div>
 </header>
 <main id="app"></main>
-<footer class="site gut"><div class="inner">Test version. Every studio, person and fabric is fictional. Changes are saved to the shared test database. Values in pounds sterling, quantities in metres.</div></footer>
+<footer class="site gut"><div class="inner">Test version, view only. Every studio, person and fabric is fictional. Values in pounds sterling, quantities in metres.</div></footer>
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -718,7 +720,7 @@ function render(){
   if (!studios.length) { app.innerHTML = intro('Empty', 'No studios yet', 'The studio list will appear here once it is imported.'); return; }
   const focus = document.activeElement && document.activeElement.id; const caret = document.activeElement && document.activeElement.selectionStart;
   let html = '';
-  if (readOnly) html += `<section class="band gut tight"><div class="inner"><div class="notice">You are viewing this database. Ask the owner for Contributor access to log touchpoints.</div></div></section>`;
+  if (readOnly) html += `<section class="band gut tight"><div class="inner"><div class="notice">View-only demo. Every studio, person and fabric here is fictional. In the working version the Relationship Manager logs touchpoints, samples and opportunities from these screens.</div></div></section>`;
   if (r === 'overview') html += viewOverview();
   else if (r === 'studios') html += viewStudios();
   else if (r === 'pipeline') html += viewPipeline();
